@@ -1,0 +1,66 @@
+
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мой Чат</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; height: 100vh; }
+    .box { width: 100%; max-width: 480px; background: #1e293b; display: flex; flex-direction: column; }
+    .top { padding: 12px; background: #0f172a; display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { padding: 10px 14px; border: none; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; font-weight: 600; }
+    .log { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg { background: #334155; padding: 8px 12px; border-radius: 10px; max-width: 85%; }
+    .msg.me { background: #2563eb; align-self: flex-end; }
+    .status { font-size: 13px; color: #4ade80; padding: 8px 12px; background: #0f172a; border-bottom: 1px solid #334155; }
+  </style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <input id="room" value="123" placeholder="Код комнаты" />
+    <button onclick="connectRoom()">Войти</button>
+  </div>
+  <div id="status" class="status">Нажмите «Войти» в обеих вкладках</div>
+  <div id="log" class="log"></div>
+  <div class="top">
+    <input id="text" placeholder="Сообщение..." onkeypress="if(event.key==='Enter') sendMsg()" />
+    <button onclick="sendMsg()">Отправить</button>
+  </div>
+</div>
+
+<script>
+  let channel = null;
+  const setStatus = t => document.getElementById('status').textContent = t;
+  const addMsg = (t, isMe) => {
+    const d = document.createElement('div');
+    d.className = 'msg' + (isMe ? ' me' : '');
+    d.textContent = t;
+    const log = document.getElementById('log');
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  };
+
+  function connectRoom() {
+    const code = document.getElementById('room').value.trim() || '123';
+    if (channel) channel.close();
+    channel = new BroadcastChannel('chat-room-' + code);
+    channel.onmessage = e => {
+      if (e.data.type === 'msg') addMsg('Вторая вкладка: ' + e.data.text, false);
+    };
+    setStatus('✅ Подключено к комнате «' + code + '»');
+  }
+
+  function sendMsg() {
+    const inp = document.getElementById('text');
+    const val = inp.value.trim();
+    if (!val) return;
+    if (!channel) connectRoom();
+    channel.postMessage({ type: 'msg', text: val });
+    addMsg('Вы: ' + val, true);
+    inp.value = '';
+  }
+</script>
+</body>
+</html>
